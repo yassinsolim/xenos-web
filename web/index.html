@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Disassemble, translate, analyse and preview Xbox 360 Xenos shader microcode in the browser." />
+    <title>XenosWeb: Xbox 360 shader microcode workbench</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Xenos<b>Web</b></h1>
+      <span class="tagline">Xbox 360 shader microcode workbench</span>
+      <span id="stage" class="badge"></span>
+      <span class="grow"></span>
+      <button id="open">Open file</button>
+      <input id="file" type="file" accept=".bin,.ucode,.xenos,.hex,.txt,.xvs,.xps,.asm,.vso,.pso" hidden />
+      <button id="save">Save .bin</button>
+      <a href="https://github.com/yassinsolim/xenos-web">GitHub</a>
+    </header>
+    <div id="fatal" role="alert" hidden></div>
+    <main>
+      <section class="left" aria-label="Source">
+        <h2>Presets</h2>
+        <div id="presets"></div>
+        <p class="hint">Drop a container, microcode, hex dump or assembly file anywhere.</p>
+        <div class="tabs" role="tablist" id="editor-tabs">
+          <button role="tab" data-tab="asm" aria-selected="true">Assembly</button>
+          <button role="tab" data-tab="hex" aria-selected="false">Hex</button>
+          <span class="grow"></span>
+          <span id="size" class="dim"></span>
+        </div>
+        <div class="editor">
+          <pre id="paint" aria-hidden="true"></pre>
+          <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Shader source"></textarea>
+        </div>
+        <ul id="errors" role="status"></ul>
+      </section>
+
+      <section class="center" aria-label="Disassembly and translation">
+        <div id="stats"></div>
+        <div class="split">
+          <div class="pane">
+            <div class="tabs">
+              <h2>Microcode</h2>
+              <span class="legend"><i class="v"></i>vector <i class="s"></i>scalar <i class="f"></i>fetch</span>
+              <span class="grow"></span>
+              <span id="register" class="dim">registers</span>
+            </div>
+            <div class="scroll" id="listing" tabindex="0">
+              <div id="rows"></div>
+              <canvas id="lifetimes"></canvas>
+            </div>
+          </div>
+          <div class="pane">
+            <div class="tabs" role="tablist" id="target-tabs">
+              <button role="tab" data-tab="wgsl" aria-selected="false">WGSL</button>
+              <button role="tab" data-tab="glsl" aria-selected="true">GLSL ES</button>
+              <button role="tab" data-tab="glsl450" aria-selected="false">GLSL 450</button>
+              <button role="tab" data-tab="hlsl" aria-selected="false">HLSL</button>
+              <span class="grow"></span>
+              <label title="Zero times anything is zero, as in Direct3D 9 and on the Xenos"><input type="checkbox" id="legacy" checked />0·x = 0</label>
+              <button id="copy">Copy</button>
+            </div>
+            <details id="notes" hidden><summary></summary><ul></ul></details>
+            <div class="scroll" id="code" tabindex="0"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="right" aria-label="Preview and hazards">
+        <div class="viewport">
+          <canvas id="view" aria-label="Live preview; drag to rotate, scroll to zoom"></canvas>
+          <pre id="preview-error" hidden></pre>
+          <div id="scale" hidden><span>0</span><i></i><span id="scale-max"></span></div>
+        </div>
+        <div class="tabs controls">
+          <select id="mesh" aria-label="Mesh"></select>
+          <select id="overlay" aria-label="Overlay">
+            <option value="off">Shaded</option>
+            <option value="cost">ALU cost</option>
+            <option value="pressure">Register pressure</option>
+          </select>
+          <label><input type="checkbox" id="wireframe" />Wire</label>
+          <label><input type="checkbox" id="spin" checked />Spin</label>
+          <label><input type="checkbox" id="play" checked />Time</label>
+        </div>
+        <div id="uniforms"></div>
+        <div class="tabs" role="tablist" id="backend-tabs">
+          <button role="tab" data-tab="turnip" aria-selected="true">Turnip <b></b></button>
+          <button role="tab" data-tab="nvk" aria-selected="false">Switch NVK <b></b></button>
+          <button role="tab" data-tab="metal" aria-selected="false">Metal <b></b></button>
+          <span class="grow"></span>
+          <select id="workload" aria-label="Resolution of the frame budget" hidden>
+            <option value="1280x720">720p60</option>
+            <option value="1920x1080">1080p60</option>
+          </select>
+        </div>
+        <div id="findings" class="scroll"></div>
+      </section>
+    </main>
+    <div id="drop" hidden>Drop to open</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
