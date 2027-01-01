@@ -522,7 +522,7 @@ pub fn analyze(program: &Program) -> Analysis {
     Analysis {
         dual_issue_percent: percent((counts.vector + counts.scalar) as f64, 2 * counts.alu),
         lane_percent: percent(lanes.into(), 5 * counts.alu),
-        alu_tex_ratio: (counts.tfetch > 0).then(|| counts.alu as f64 / counts.tfetch as f64),
+        alu_tex_ratio: (counts.tfetch > 0).then_some(counts.alu as f64 / counts.tfetch as f64),
         gpr_allocated: allocated,
         gpr_peak,
         gpr_peak_at,
