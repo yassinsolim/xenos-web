@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/xenos-core", "crates/xenos-cli", "crates/xenos-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/yassinsolim/xenos-web"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+xenos-core = { path = "crates/xenos-core" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,77 @@
+; Deliberately bad. Each block breaks at least one rule of the linter.
+; r0 uv, r1 normal, r3 world position, r4.x depth
+xps_3_0
+def c240, 2.0, -1.0, 0.000001, 0.4545
+def c241, 0.0, 1.0, 0.5, 64.0
+def c242, 100000.0, 0.00001, 0.1, 0.2
+    exec
+        mul r5.xy, r0, c0.y
+        serialize
+        tfetch2D r6, r5.xy, tf0                     ; fetch 1 of a chain
+        serialize
+        mad r6.xy, r6, c0.x, r5
+        serialize
+        tfetch2D r7, r6.xy, tf1                     ; fetch 2
+        serialize
+        mad r7.xy, r7, c0.x, r6
+        serialize
+        tfetch2D r8, r7.xy, tf2                     ; fetch 3
+    exec
+        serialize
+        mul r9.xy, r7, c241.w
+        serialize
+        tfetch2D r9, r9.xy, tf3, MagFilter=point, MinFilter=point, UnnormalizedTextureCoords=true
+        add r10.xyz, c6, -r3
+        dp3 r10.w, r10, r10
+        mul r10.xyz, r10, r10.w
+      + rsq r10.w, r10.w                            ; infinite at the camera
+        dp3 r11.x, r1, r10
+    exec
+        kill_gt _, c0.z, r6.x                       ; discard, with a depth write below
+        mul r11.y, r11.x, r11.x
+      + rcp r11.x, r11.x                            ; infinite at grazing angles
+        mul r11.z, r11.x, c240.z                    ; 1e-6 is zero in FP16
+        mul r12, r8, c1
+        setp_gt _, r6.y
+    (p0) exec PredicateClean=false
+        tfetch2D r13, r7.yx, tf2                    ; derivatives inside a predicated block
+    exec
+        serialize
+        mov r14, r12.wzyx                           ; long lifetimes
+        add r15, r8, r9
+        mul r16, r6, r7
+        add r17, r14, r15
+        mad r18, r16, r17, r8
+        mad r19, r18, r9, r12
+    exec
+        add r20, r19, r14
+        mad r21, r20, c242.z, r15
+        mad r22, r21, c242.w, r16
+        mad r23, r22, r17, r18
+        mad_sat r24, r23, c242.y, r12
+        mad r24, r20, c242.y, r24
+    exec
+        mad r24, r21, c242.y, r24
+        mad r24, r19, c242.y, r24
+        mad r24.xyz, r11.z, c241.x, r24
+        max r24, r24, c240.z
+    exec
+        mov r25, r24
+      + log r24.x, r24.x                            ; gamma by hand
+        mov r26, r25
+      + log r24.y, r25.y
+        mov r27, r26
+      + log r24.z, r26.z
+        mul r24.xyz, r24, c240.w
+        mov r25, r24
+      + exp r24.x, r24.x
+        mov r26, r25
+      + exp r24.y, r25.y
+    exec
+        mov r27, r26
+      + exp r24.z, r26.z
+        (p0) mad r24.xyz, r13, c242.z, r24
+    alloc colors
+    exece
+        mov oC0.xyz1, r24
+        mov oDepth.x, r4.x

@@ -1,0 +1,15 @@
+[package]
+name = "xenos-wasm"
+description = "WebAssembly interface to xenos-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+xenos-core.workspace = true

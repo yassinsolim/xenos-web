@@ -1,0 +1,62 @@
+; Normal-mapped surface with a gloss map, one directional light and a rim light.
+; r0 uv, r1 normal, r2 tangent (w = handedness), r3 world position
+xps_3_0
+def c250, 2.0, -1.0, 0.0, 1.0
+def c251, 0.0001, 0.35, 0.65, 0.0
+    exec
+        mul r0.xy, r0, c5.x
+        serialize
+        tfetch2D r4, r0.xy, tf0                     ; albedo, gloss in alpha
+        tfetch2D r5.xyz_, r0.xy, tf1                ; tangent-space normal
+        serialize
+        mad r5.xyz, r5, c250.x, c250.y              ; 0..1 to -1..1
+        mul r7.xyz, r1.yzx, r2.zxy                  ; bitangent = cross(n, t) * handedness
+        mad r7.xyz, -r1.zxy, r2.yzx, r7
+    exec
+        mul r5.xy, r5, c5.y
+      + maxs r6.w, c250.w
+        mul r7.xyz, r7, r2.w
+        mul r8.xyz, r2, r5.x                        ; n = t * x + b * y + n * z
+        mad r8.xyz, r7, r5.y, r8
+        mad r8.xyz, r1, r5.z, r8
+        add r9.xyz, c6, -r3                         ; to the camera
+    exec
+        dp3 r0.z, r8, r8
+        dp3 r0.w, r9, r9
+      + rsqc r0.z, r0.z
+        mul r8.xyz, r8, r0.z
+      + rsqc r0.w, r0.w
+        dp3 r10.w, c0, c0
+        mul r9.xyz, r9, r0.w
+      + rsqc r10.w, r10.w
+        mul r10.xyz, c0, r10.w                      ; to the light
+    exec
+        add r11.xyz, r9, r10                        ; half vector
+        dp3 r11.w, r11, r11
+        dp3_sat r6.x, r8, r10                       ; n.l
+      + rsqc r11.w, r11.w
+        mul r11.xyz, r11, r11.w
+        dp3_sat r6.y, r8, r11                       ; n.h
+        dp3_sat r6.z, r8, r9                        ; n.v
+    exec
+        max r6.y, r6, c251.x
+      + subs r6.z, r6.wz
+        max r6.z, r6, c251.x
+      + log r6.y, r6.y
+        mul r6.y, r6, c4.x
+      + log r6.z, r6.z
+        mul r6.z, r6, c3.w
+      + exp r6.y, r6.y                              ; (n.h) ^ exponent
+        mul r6.y, r6, r6.x
+      + exp r6.z, r6.z                              ; (1 - n.v) ^ rim exponent
+        mul r6.y, r6, c4.y
+    exec
+        mul r5.xyz, c1, c1.w                        ; light colour
+        mad r7.xyz, r5, r6.x, c2                    ; diffuse plus ambient
+        mul r7.xyz, r7, r4
+        mul r6.y, r6, r4.w
+        mad r7.xyz, r5, r6.y, r7                    ; specular through the gloss map
+        mad r7.xyz, c3, r6.z, r7                    ; rim
+    alloc colors
+    exece
+        mov oC0.xyz1, r7

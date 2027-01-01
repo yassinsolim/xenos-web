@@ -1,0 +1,93 @@
+; Resolve of a 7e3 HDR target. tf0 aliases the raw 2:10:10:10 bits, so each channel arrives as
+; bits / 1023 and is decoded here: value = (1 + m/128) * 2^(e-3), or m/128 * 2^-2 when e is 0.
+xps_3_0
+def c240, 1023.0, 0.0078125, 128.0, -3.0
+def c241, 0.25, 0.0, 1.0, 0.125
+def c242, 0.299, 0.587, 0.114, 0.0001
+def c243, 2.51, 0.03, 2.43, 0.59
+def c244, 0.14, 0.4545, 0.0, 0.0
+def c32, 1.0, 0.0, 0.5, 0.0                          ; tap offset xy, weight z
+def c33, 0.7071, 0.7071, 0.9, 0.0
+def c34, 0.0, 1.0, 0.5, 0.0
+def c35, -0.7071, 0.7071, 0.9, 0.0
+def c36, -1.0, 0.0, 0.5, 0.0
+def c37, -0.7071, -0.7071, 0.9, 0.0
+def c38, 0.0, -1.0, 0.5, 0.0
+def c39, 0.7071, -0.7071, 0.9, 0.0
+defi i0, 8, 0, 1
+    exec
+        tfetch2D r1.xyz_, r0.xy, tf0, MagFilter=point, MinFilter=point, MipFilter=basemap
+        serialize
+        mad r1.xyz, r1, c240.x, c241.w              ; raw 10-bit value, nudged against rounding
+        mul r2.xyz, r1, c240.y
+        floor r2.xyz, r2                            ; exponent
+        mad r3.xyz, -r2, c240.z, r1
+        floor r3.xyz, r3                            ; mantissa
+    exec
+        mul r3.xyz, r3, c240.y
+        add r4.xyz, r2, c240.w
+        add r5.xyz, r3, c241.z
+      + exp r6.x, r4.x
+        mul r7.xyz, r3, c241.x                      ; denormal
+      + exp r6.y, r4.y
+        mul r8.xyz, r5, r6.x
+      + exp r6.z, r4.z
+        mul r8.yz, r5, r6
+    exec
+        cndeq r1.xyz, r2, r7, r8
+        mov r9, c241.y
+    loop i0, L_end
+L_body:
+    exec
+        mul r10.xy, c[aL+32], c1.y
+        add r10.xy, r0, r10
+        serialize
+        tfetch2D r11.xyz_, r10.xy, tf1, UseComputedLOD=false
+        serialize
+        dp3 r11.w, r11, c242                        ; luminance
+        max r10.z, r11.w, c242.w
+      + subsc r11.w, c0.y, r11.w                    ; threshold - luminance
+        max r10.w, -r11.w, c241.y
+      + rcpc r10.z, r10.z
+    exec
+        mul r10.z, r10, r10.w
+        mul r10.z, r10, c[aL+32].z
+        mad r9.xyz, r11, r10.z, r9
+    endloop i0, L_body
+L_end:
+    exec
+        mul r9.xyz, r9, c241.w
+        mad r1.xyz, r9, c1.x, r1
+        mul r1.xyz, r1, c2
+        mul r1.xyz, r1, c0.x
+        mad r2.xyz, r1, c243.x, c243.y              ; filmic curve
+        mad r3.xyz, r1, c243.z, c243.w
+    exec
+        mul r2.xyz, r1, r2
+        mad r3.xyz, r1, r3, c244.x
+        mov r4, r3
+      + rcp r3.x, r3.x
+        mov r5, r4
+      + rcp r3.y, r4.y
+        mul_sat r1.xy, r2, r3
+      + rcp r3.z, r5.z
+        mul_sat r1.z, r2, r3
+    exec
+        max r1.xyz, r1, c242.w
+        mov r2, r1
+      + log r1.x, r1.x
+        mov r3, r2
+      + log r1.y, r2.y
+        mov r4, r3
+      + log r1.z, r3.z
+        mul r1.xyz, r1, c244.y                      ; display gamma
+        mov r2, r1
+      + exp r1.x, r1.x
+    exec
+        mov r3, r2
+      + exp r1.y, r2.y
+        mov r4, r3
+      + exp r1.z, r3.z
+    alloc colors
+    exece
+        mov oC0.xyz1, r1
